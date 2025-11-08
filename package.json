@@ -26,6 +26,7 @@
     "browserfs": "^1.4.3",
     "browserify-zlib": "^0.2.0",
     "buffer": "^6.0.3",
+    "cross-env": "^10.1.0",
     "crypto-browserify": "^3.5.1",
     "css-loader": "^6.7.3",
     "dotenv-webpack": "^8.1.0",

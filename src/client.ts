@@ -50,7 +50,7 @@ import
     WillCreateFilesRequest,
     PublishDiagnosticsNotification,
 } from "vscode-languageserver/browser";
-import { InitializeMsg, MsgInitServer, MsgOfType, MsgServerLoaded, UserFolder } from "./message";
+import { InitializeMsg, MsgDispose, MsgInitServer, MsgOfType, MsgServerLoaded, UserFolder } from "./message";
 // import Worker from "./worker.ts";
 
 
@@ -96,6 +96,16 @@ export class LspClient
         this.workerLoadedPromise = this.waitServerInitializeMsg("serverLoaded");
     }
 
+  // ADDED
+  public async dispose() {
+    if (this.connection) {
+      this.worker.postMessage(<MsgDispose>{
+        type: "dispose",
+      });
+      this.connection.dispose();
+      this.connection = null as any;
+    }
+  }
     public async initialize(projectPath: string, userFiles: UserFolder = {}, typeshedFallback: ArrayBuffer | false | undefined = undefined)
     {
         await this.workerLoadedPromise;

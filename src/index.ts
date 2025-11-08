@@ -60,6 +60,11 @@ export class MonacoPyrightProvider
         this.options = finalOptions;
     }
 
+  // Added
+  async dispose() {
+    await this.lspClient.dispose();
+  }
+
     async init(monacoModule: MonacoModule, )
     {
         this.monacoMod = monacoModule;
@@ -129,7 +134,8 @@ export class MonacoPyrightProvider
                 return;
             }
 
-            this.lspClient.setupDiagnosticsCallback((diagnostics) =>
+            // ADDED await
+            await this.lspClient.setupDiagnosticsCallback((diagnostics) => 
             {
                 const markers = diagnostics.map(diag => (<editor.IMarkerData>{
                     ...this.convertRange(diag.range),

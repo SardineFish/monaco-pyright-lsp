@@ -7,7 +7,7 @@ import { PyrightFileSystem } from "pyright/packages/pyright-internal/src/pyright
 import { PyrightServer } from "pyright/packages/pyright-internal/src/server";
 import { BrowserMessageReader, BrowserMessageWriter, createMessageConnection, DataCallback, Disposable, Event, MessageReader, PartialMessageInfo, SharedArraySenderStrategy, SharedArrayReceiverStrategy } from "vscode-languageserver/browser";
 import { createConnection } from "vscode-languageserver/node";
-import { InitializedNotification, Connection as NodeConnection } from "vscode-languageserver";
+import { InitializedNotification, Message, Connection as NodeConnection } from "vscode-languageserver";
 import { Connection as BrowserConnection } from "vscode-languageserver/browser";
 // import * as BrowserFS from "browserfs";
 import * as ZenFS from "@zenfs/core";
@@ -71,6 +71,8 @@ async function handleInitServer(msg: MsgInitServer)
         type: "serverInitialized"
     });
 
+  // ADDED comment
+  // This is because the lsp is now going to handle messages
     onmessage = null;
 
     const reader = new BrowserMessageReader(self as any);
@@ -80,6 +82,30 @@ async function handleInitServer(msg: MsgInitServer)
             sender: new SharedArraySenderStrategy(),
             receiver: new SharedArrayReceiverStrategy()
         },
+    // ADDED messageStategy
+    // Traps a 'dispose' message to dispose the server and reset onmessage handler so that the server can be re-initialized
+    messageStrategy: {
+      handleMessage: (message: Message, next: (message: Message) => void) => {
+        try {
+          if ("type" in message && message.type === "dispose") {
+            server.dispose();
+            onmessage = (inMessage) => {
+              const msg = inMessage.data as InitializeMsg;
+
+              switch (msg.type) {
+                case "initServer":
+                  handleInitServer(msg);
+                  break;
+              }
+            };
+            return;
+          }
+        } catch (e) {
+          console.error("Error handling message in worker:", e);
+        }
+        next(message);
+      },
+    },
     });
 
     let server = new PyrightServer(connection as any, 0);
