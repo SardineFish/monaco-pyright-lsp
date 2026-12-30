@@ -500,6 +500,58 @@ export enum MarkerSeverity
     Error = 8
 }
 
+const defaultPyrightSettings = {
+    python: {
+        analysis: {
+            diagnosticMode: "openFilesOnly",
+            typeCheckingMode: "basic",
+            stubPath: "/typings",
+            typeshedPaths: ["/typeshed-fallback"],
+        },
+    },
+};
+
+export class MonacoPyrightClient
+{
+    readonly provider: MonacoPyrightProvider;
+    private readonly settings: Record<string, any>;
+
+    public constructor(provider: MonacoPyrightProvider, settings?: Record<string, any>)
+    {
+        this.provider = provider;
+        this.settings = {
+            ...settings,
+            python: {
+                ...settings?.python,
+                analysis: {
+                    ...defaultPyrightSettings.python.analysis,
+                    ...settings?.python?.analysis,
+                },
+            },
+        };
+    }
+
+    async connect(
+        monacoModule: MonacoModule,
+        editor: editor.IStandaloneCodeEditor,
+        model: editor.ITextModel,
+    ): Promise<void>
+    {
+        await this.provider.init(monacoModule);
+        await this.provider.lspClient.connection.sendNotification(
+            "workspace/didChangeConfiguration",
+            { settings: this.settings },
+        );
+        await this.provider.setupDiagnostics(editor);
+        await this.provider.lspClient.updateDocVersion(model.getValue());
+    }
+
+    dispose(): void
+    {
+        void this.provider.stopDiagnostics();
+    }
+}
+
 enum CompletionItemKind
 {
     Method = 0,
